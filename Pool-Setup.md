@@ -1,4 +1,71 @@
+## systemd unit files
+```bash
+adduser --system aqua
+adduser --system pool
+```
+
+
+### aquachain.service 
+**open up only 21303 tcp/udp firewall**
+
+**(this unit file has unlocked account listening on 127.0.0.1:8543 only for automatic pool payout setups)**
+
+You must change: `<your-pool-coinbase>` to `0x1234...5678`
+
+Also: change '/dev/null' to some file with account password in it
+```
+[Unit]
+Description=Aquachain Server (POOL)
+
+[Service]
+Type=simple
+User=aqua
+KillSignal=SIGINT
+TimeoutStopSec=90s
+Slice=aquachain.slice
+WorkingDirectory=/home/aqua
+ExecStart=/usr/local/bin/aquachain -aquabase <your-pool-coinbase> -rpc --unlock 0 --password '/dev/null' daemon
+Restart=on-failure
+StandardOutput=append:/var/log/aqua.log
+StandardError=append:/var/log/aqua.log
+
+[Install]
+WantedBy=multi-user.target
+```
+
+### aquapool.service
+
+#### listens on 8888 tcp for getWork/submitWork POST
+
+#### first edit pool.json (in that pool.json you only enable proxy, not unlocked or payouts)
+
+```
+[Unit]
+Description=Aquachain Pool (Proxy)
+Requires=redis.service
+Requires=aquachain.service
+
+[Service]
+Type=simple
+User=pool
+KillSignal=SIGINT
+TimeoutStopSec=90s
+Slice=aquachain.slice
+WorkingDirectory=/home/pool
+ExecStart=/home/pool/bin/aquapool pool.json
+Restart=on-failure
+StandardOutput=append:/var/log/aquapool.log
+StandardError=append:/var/log/aquapool.log
+
+[Install]
+WantedBy=default.target
+```
+
+
+
 ## caddy reverse proxy 
+listens on 80 tcp, 443 tcp/udp
+
 (needed only to expose /api endpoint to view stats)
 
 ```caddyfile
