@@ -1,4 +1,34 @@
-backup cron
+## caddy reverse proxy 
+(needed only to expose /api endpoint to view stats)
+
+```caddyfile
+{
+	log {
+		format json
+		output stderr
+	}
+}
+
+:80 {
+	respond 403
+}
+
+# pool stats only (/ redirects to explorer page)
+# change the domain name for auto-ssl
+https://mypool.example.org {
+	reverse_proxy /api/* http://127.0.0.1:8080 {
+		header_up * Content-Type application/json
+                header_down Access-Control-Allow-Origin *
+	}
+# redirect to explorer's pool out
+	@denied not path /api/* 
+	redir @denied "https://aquachain.github.io/explorer/#/pool" 302
+}
+
+```
+
+
+## backup cron
 
 something like
 
